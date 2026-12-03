@@ -1,0 +1,19 @@
+{
+  "name": "vanbot-plugin",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "VanBot 官方插件集合",
+  "license": "AGPL-3.0",
+  "repository": { "type": "git", "url": "git+https://github.com/Van-Zone/VanBot.Plugin.git" },
+  "homepage": "https://github.com/Van-Zone/VanBot",
+  "bugs": { "url": "https://github.com/Van-Zone/VanBot.Plugin/issues" },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "node-schedule": "^2.1.2",
+    "typescript": "^5.6.0"
+  }
+}

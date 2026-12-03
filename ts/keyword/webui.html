@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>词库控制台</title>
+<style>
+:root{
+  --bg:#0b0d10;
+  --bg-2:#0f1216;
+  --panel:#151920;
+  --panel-2:#12151a;
+  --border:#232a34;
+  --border-soft:#1b2129;
+  --text:#e8ebf1;
+  --muted:#8b94a3;
+  --dim:#5c6573;
+  --accent:#34d399;
+  --accent-2:#22d3ee;
+  --danger:#f87171;
+  --warn:#fbbf24;
+  --radius:12px;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#2a323d;border-radius:5px;border:2px solid var(--bg);}
+::-webkit-scrollbar-thumb:hover{background:#384252;}
+
+.app{display:flex;height:100vh;}
+
+/* ---------- 左侧导航 ---------- */
+.rail{
+  width:236px;flex-shrink:0;display:flex;flex-direction:column;
+  background:var(--bg-2);border-right:1px solid var(--border-soft);
+}
+.brand{
+  padding:20px 18px 18px;display:flex;align-items:center;gap:11px;
+  border-bottom:1px solid var(--border-soft);
+}
+.brand-mark{
+  width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 18px -6px rgba(52,211,153,.55);
+}
+.brand-mark svg{width:18px;height:18px;stroke:#05130f;}
+.brand-text h1{font-size:15px;font-weight:650;letter-spacing:-.2px;line-height:1.2;}
+.brand-text p{font-size:11px;color:var(--dim);margin-top:2px;letter-spacing:.3px;}
+
+.nav{padding:14px 10px;flex:1;overflow-y:auto;}
+.nav-label{
+  font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;
+  color:var(--dim);padding:0 10px;margin:6px 0 8px;
+}
+.nav-item{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:9px 11px;margin-bottom:3px;border:none;border-radius:9px;
+  background:transparent;color:var(--muted);font-size:13px;cursor:pointer;
+  text-align:left;font-family:inherit;transition:background .15s,color .15s;
+  position:relative;
+}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:.75;}
+.nav-item:hover{background:#161b22;color:#c2c9d4;}
+.nav-item.active{background:#171d25;color:var(--text);font-weight:550;}
+.nav-item.active svg{opacity:1;stroke:var(--accent);}
+.nav-item.active::before{
+  content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;
+  border-radius:2px;background:linear-gradient(var(--accent),var(--accent-2));
+}
+.nav-item .nav-badge{
+  margin-left:auto;font-size:10.5px;color:var(--dim);
+  background:#11151a;border:1px solid var(--border-soft);
+  padding:1px 6px;border-radius:999px;font-variant-numeric:tabular-nums;
+}
+
+.rail-foot{
+  padding:12px 16px 16px;border-top:1px solid var(--border-soft);
+  display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);
+}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 3px rgba(52,211,153,.14);flex-shrink:0;}
+
+/* ---------- 主区域 ---------- */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;}
+.page{flex:1;overflow-y:auto;padding:24px 28px 36px;}
+
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;}
+.page-title{font-size:20px;font-weight:680;letter-spacing:-.4px;}
+.page-sub{font-size:12px;color:var(--muted);margin-top:4px;}
+.head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+
+/* ---------- 按钮 ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:8px 13px;border-radius:9px;border:1px solid var(--border);
+  background:var(--panel);color:var(--text);font-size:12.5px;font-family:inherit;
+  cursor:pointer;transition:background .15s,border-color .15s,transform .08s;
+  white-space:nowrap;
+}
+.btn svg{width:14px;height:14px;opacity:.8;}
+.btn:hover{background:#1a2029;border-color:#2e3743;}
+.btn:active{transform:translateY(1px);}
+.btn.primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  border:none;color:#04140f;font-weight:620;
+  box-shadow:0 6px 16px -8px rgba(52,211,153,.7);
+}
+.btn.primary:hover{filter:brightness(1.07);}
+.btn.primary svg{opacity:.75;stroke:#04140f;}
+.btn.ghost{background:transparent;border-color:var(--border);color:var(--muted);}
+.btn.ghost:hover{color:var(--text);}
+.btn.danger{background:transparent;border-color:#3a2429;color:var(--danger);}
+.btn.danger:hover{background:#241619;border-color:#4d2b31;}
+.btn.lg{padding:10px 18px;font-size:13px;}
+
+.mini{
+  width:26px;height:26px;padding:0;border-radius:7px;border:1px solid var(--border-soft);
+  background:transparent;color:var(--dim);cursor:pointer;font-size:12px;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;transition:.15s;font-family:inherit;
+}
+.mini:hover{color:var(--danger);border-color:#3a2429;background:#1d1416;}
+.mini.plus{width:auto;padding:0 10px;font-size:11.5px;color:var(--muted);}
+.mini.plus:hover{color:var(--accent);border-color:#214237;background:#11201a;}
+
+/* ---------- 控件 ---------- */
+.select{
+  appearance:none;-webkit-appearance:none;
+  padding:8px 32px 8px 12px;border-radius:9px;border:1px solid var(--border);
+  background:var(--panel) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='%238b94a3'><path d='M0 0l5 6 5-6z'/></svg>") no-repeat right 12px center;
+  color:var(--text);font-size:12.5px;font-family:inherit;cursor:pointer;outline:none;
+  transition:border-color .15s;min-width:170px;
+}
+.select:hover{border-color:#2e3743;}
+.select:focus{border-color:#3b4a5c;}
+
+.search{
+  position:relative;flex:1;max-width:320px;
+}
+.search svg{
+  position:absolute;left:11px;top:50%;transform:translateY(-50%);
+  width:14px;height:14px;stroke:var(--dim);pointer-events:none;
+}
+.search input{
+  width:100%;padding:8px 12px 8px 33px;border-radius:9px;
+  border:1px solid var(--border);background:var(--panel);
+  color:var(--text);font-size:12.5px;font-family:inherit;outline:none;
+  transition:border-color .15s,background .15s;
+}
+.search input::placeholder{color:var(--dim);}
+.search input:focus{border-color:#375062;background:#161b23;}
+
+/* ---------- 卡片 / 统计 ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.stat{
+  position:relative;padding:14px 16px;border-radius:var(--radius);
+  border:1px solid var(--border-soft);background:var(--panel);
+  overflow:hidden;
+}
+.stat::after{
+  content:"";position:absolute;inset:0 auto auto 0;width:100%;height:2px;
+  background:linear-gradient(90deg,var(--accent),transparent);
+  opacity:.35;
+}
+.stat .k{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);}
+.stat .v{
+  font-size:24px;font-weight:700;letter-spacing:-.8px;margin-top:5px;
+  font-variant-numeric:tabular-nums;
+}
+.stat .v em{font-style:normal;font-size:11px;color:var(--dim);font-weight:500;margin-left:4px;letter-spacing:0;}
+
+/* ---------- 表格 ---------- */
+.tbl-wrap{
+  border:1px solid var(--border-soft);border-radius:var(--radius);
+  background:var(--panel);overflow:hidden;
+}
+.tbl-scroll{max-height:calc(100vh - 330px);overflow:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;}
+thead th{
+  position:sticky;top:0;z-index:2;
+  padding:11px 14px;text-align:left;
+  font-size:10.5px;font-weight:600;letter-spacing:1.1px;text-transform:uppercase;
+  color:var(--dim);background:var(--panel-2);
+  border-bottom:1px solid var(--border-soft);
+  white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid var(--border-soft);transition:background .12s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#171c23;}
+tbody td{padding:9px 12px;vertical-align:top;}
+
+.id-cell{width:62px;}
+.id-num{
+  display:inline-block;font-family:var(--mono);font-size:11px;color:var(--dim);
+  background:#11151a;border:1px solid var(--border-soft);
+  padding:2px 7px;border-radius:6px;font-variant-numeric:tabular-nums;
+}
+.cell{
+  width:100%;padding:7px 9px;border-radius:8px;
+  border:1px solid transparent;background:transparent;
+  color:var(--text);font-size:13px;font-family:inherit;outline:none;
+  transition:border-color .15s,background .15s;
+}
+.cell:hover{background:#12171d;}
+.cell:focus{border-color:#375062;background:#0e1319;}
+.cell.mono{font-family:var(--mono);font-size:12.5px;color:#a9e8d1;}
+.cell.mono:focus{color:#c9f5e5;}
+textarea.cell{resize:none;overflow:hidden;line-height:1.55;min-height:34px;}
+
+.kw-col{width:24%;min-width:170px;}
+.act-col{width:46px;}
+
+/* 回复列表 */
+.replies{display:flex;flex-direction:column;gap:6px;}
+.reply-item{display:flex;align-items:flex-start;gap:7px;}
+.reply-idx{
+  flex-shrink:0;width:17px;height:20px;line-height:20px;text-align:center;
+  font-family:var(--mono);font-size:10.5px;color:var(--dim);
+  font-variant-numeric:tabular-nums;
+}
+.reply-item textarea{flex:1;}
+.reply-item .mini{margin-top:2px;opacity:0;transition:opacity .15s;}
+.reply-item:hover .mini{opacity:1;}
+.reply-add{
+  align-self:flex-start;margin-left:24px;
+}
+
+/* 精准/模糊 */
+.pill{
+  display:inline-flex;border:1px solid var(--border-soft);
+  border-radius:999px;overflow:hidden;background:#0f1318;
+}
+.pill button{
+  padding:4px 11px;border:none;background:transparent;cursor:pointer;
+  font-size:11.5px;font-family:inherit;color:var(--dim);transition:.15s;
+  white-space:nowrap;
+}
+.pill button:hover{color:#b9c2cf;}
+.pill button.on{
+  background:rgba(52,211,153,.13);color:var(--accent);font-weight:600;
+}
+.pill button.on.weak{
+  background:rgba(251,191,36,.12);color:var(--warn);
+}
+
+/* 标签参数 */
+.params{display:flex;flex-direction:column;gap:5px;}
+.param-row{display:flex;align-items:center;gap:6px;}
+.param-name{
+  flex:0 0 74px;padding:5px 8px;border:1px solid var(--border-soft);
+  border-radius:7px;background:#0f1318;color:#9fd8ff;
+  font-family:var(--mono);font-size:11px;outline:none;
+}
+.param-val{
+  flex:1;padding:5px 8px;border:1px solid var(--border-soft);
+  border-radius:7px;background:#0f1318;color:var(--text);
+  font-size:11.5px;font-family:inherit;outline:none;
+}
+.param-name:focus,.param-val:focus{border-color:#375062;}
+
+/* 任务卡片 */
+.task-list{display:flex;flex-direction:column;gap:10px;}
+.task-card{
+  display:flex;align-items:center;gap:14px;
+  padding:13px 16px;border-radius:var(--radius);
+  border:1px solid var(--border-soft);background:var(--panel);
+  transition:border-color .15s,background .15s;
+}
+.task-card:hover{border-color:#2b3543;background:#171c23;}
+.task-clock{
+  width:34px;height:34px;flex-shrink:0;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  background:#11161c;border:1px solid var(--border-soft);
+}
+.task-clock svg{width:15px;height:15px;stroke:var(--accent);opacity:.9;}
+.task-main{flex:1;min-width:0;}
+.task-line1{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.task-time{
+  font-family:var(--mono);font-size:12.5px;color:#a9e8d1;
+  background:#0f1419;border:1px solid var(--border-soft);
+  padding:2px 8px;border-radius:6px;
+}
+.tag-chip{
+  font-size:10.5px;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--border-soft);color:var(--dim);background:#0f1318;
+}
+.tag-chip.cache{color:#7dd3fc;border-color:#1d3444;background:#0d1a22;}
+.task-msg{
+  margin-top:6px;font-size:12.5px;color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.task-target{font-size:11px;color:var(--dim);margin-top:3px;}
+
+/* ---------- 空状态 ---------- */
+.empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:56px 20px;color:var(--dim);font-size:13px;text-align:center;
+}
+.empty svg{width:36px;height:36px;stroke:#333d49;opacity:.9;}
+.empty b{display:block;color:var(--muted);font-weight:550;font-size:13.5px;}
+
+/* ---------- 脏状态 ---------- */
+.dirty{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11.5px;color:var(--warn);
+  padding:4px 10px;border-radius:999px;
+  border:1px solid #3a3322;background:#1c1811;
+  opacity:0;transform:translateY(-2px);transition:.2s;pointer-events:none;
+}
+.dirty.show{opacity:1;transform:none;}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;right:24px;bottom:24px;z-index:100;
+  display:flex;align-items:center;gap:9px;
+  padding:12px 17px;border-radius:10px;
+  border:1px solid var(--border);border-left:3px solid var(--accent);
+  background:#151b22;color:var(--text);font-size:13px;
+  box-shadow:0 16px 40px -12px rgba(0,0,0,.8);
+  opacity:0;transform:translateY(10px);pointer-events:none;
+  transition:opacity .22s,transform .22s;
+}
+#toast.show{opacity:1;transform:none;}
+#toast.error{border-left-color:var(--danger);}
+#toast svg{width:15px;height:15px;stroke:var(--accent);}
+#toast.error svg{stroke:var(--danger);}
+
+/* ---------- 筛选条 ---------- */
+.filters{grid-template-columns:auto auto 1fr;align-items:center;margin-bottom:14px;}
+.filters.slim{grid-template-columns:auto 1fr;}
+.flabel{display:none;}
+
+/* ---------- 响应式：平板收窄 ---------- */
+@media (min-width:761px) and (max-width:980px){
+  .rail{width:64px;}
+  .brand-text,.nav-item span,.nav-item .nav-badge,.nav-label,.rail-foot span{display:none;}
+  .brand{justify-content:center;padding:18px 0;}
+  .nav-item{justify-content:center;padding:11px 0;}
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .page{padding:18px 16px 28px;}
+  .kw-col{width:30%;}
+}
+
+/* ---------- 响应式：手机 ---------- */
+@media (max-width:760px){
+  .app{flex-direction:column;height:100dvh;}
+  .main{flex:1;min-height:0;}
+
+  /* 导航改为顶部横向标签 */
+  .rail{
+    width:100%;flex:0 0 auto;flex-direction:column;
+    border-right:none;border-bottom:1px solid var(--border-soft);
+  }
+  .brand{padding:9px 12px;gap:8px;}
+  .brand-mark{width:24px;height:24px;border-radius:7px;}
+  .brand-mark svg{width:13px;height:13px;}
+  .brand-text h1{font-size:13px;}
+  .brand-text p{display:none;}
+  .nav{
+    display:flex;gap:3px;padding:0 6px 8px;overflow-x:auto;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+  }
+  .nav::-webkit-scrollbar{display:none;}
+  .nav-label{display:none;}
+  .nav-item{
+    flex:0 0 auto;width:auto;display:inline-flex;margin:0;
+    padding:6px 8px;border-radius:7px;font-size:11.5px;gap:5px;
+  }
+  .nav-item svg{width:13px;height:13px;}
+  .nav-item span{display:inline;}
+  .nav-item .nav-badge{display:none;}
+  .nav-item.active::before{display:none;}
+  .rail-foot{display:none;}
+
+  .page{padding:14px 12px 24px;}
+
+  /* 页头：标题与操作分行 */
+  .page-head{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:12px;}
+  .page-title{font-size:16px;}
+  .page-sub{font-size:11px;margin-top:2px;}
+  .head-actions{width:100%;flex-wrap:wrap;gap:6px;}
+  .head-actions .btn{flex:1 1 auto;min-height:34px;padding:6px 10px;font-size:12px;}
+  /* 未保存提示未出现时不占位，避免按钮被挤偏 */
+  .dirty{flex:0 0 auto;order:-1;display:none;}
+  .dirty.show{display:inline-flex;}
+
+  /* 统计：两列，紧凑 */
+  .stats{grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:10px;}
+  .stat{padding:8px 10px;}
+  .stat .v{font-size:17px;margin-top:2px;}
+  .stat .k{font-size:9px;letter-spacing:.8px;}
+
+  /* 筛选条整行堆叠 */
+  .filters,.filters.slim{grid-template-columns:1fr;gap:6px;margin-bottom:10px;}
+  .flabel{
+    display:block;font-size:9px;letter-spacing:1px;text-transform:uppercase;
+    color:var(--dim);margin-bottom:-2px;flex:0 0 100%;
+  }
+  .search{max-width:none;width:100%;}
+  .select{width:100%;min-width:0;min-height:34px;padding:6px 26px 6px 10px;font-size:13px;background-position:right 10px center;}
+  .search input{min-height:34px;font-size:13px;padding:6px 10px 6px 30px;}
+  .search svg{width:13px;height:13px;left:9px;}
+
+  /* 表格转卡片：字段名左置，整行紧凑 */
+  .tbl-wrap{border:none;background:transparent;border-radius:0;}
+  .tbl-scroll{max-height:none;overflow:visible;}
+  thead{display:none;}
+  table,tbody{display:block;width:100%;}
+  tbody tr{
+    display:block;margin-bottom:8px;padding:8px 10px;
+    border:1px solid var(--border-soft);border-radius:10px;
+    background:var(--panel);
+  }
+  tbody tr:last-child{margin-bottom:0;}
+  tbody tr:hover{background:var(--panel);}
+  tbody td{
+    display:grid;grid-template-columns:46px minmax(0,1fr);
+    align-items:center;column-gap:8px;
+    width:auto;padding:0;border:none;margin-bottom:5px;
+  }
+  tbody td:last-child{margin-bottom:0;}
+  td::before{
+    content:attr(data-label);display:block;
+    font-size:9px;letter-spacing:.6px;text-transform:uppercase;
+    color:var(--dim);line-height:1.35;word-break:keep-all;
+  }
+  td[data-label=""]::before,td:not([data-label])::before{display:none;}
+  td:not([data-label]){display:block;}
+  /* ID 列在手机上不再固定 62px，否则内容被挤进 8px 宽的格子 */
+  td.id-cell{width:auto;}
+
+  /* 输入控件：紧凑，但保留可点面积 */
+  .cell{padding:5px 8px;font-size:13px;border-color:var(--border-soft);background:#10151b;}
+  .cell.mono{font-size:12.5px;}
+  textarea.cell{min-height:32px;line-height:1.45;}
+  .reply-item .mini,.act-col .mini{width:28px;height:28px;opacity:1;}
+  .pill button{padding:5px 11px;font-size:12px;}
+
+  /* 卡片内的删除键整行右对齐 */
+  tbody tr td.act-col{display:flex;justify-content:flex-end;width:100%;margin-top:1px;}
+  .act-col .mini{width:30px;height:30px;}
+
+  /* 标签参数 */
+  .params{gap:4px;}
+  .param-name{flex:0 0 62px;font-size:12.5px;}
+  .param-val{min-height:28px;font-size:12.5px;}
+
+  /* 任务卡片 */
+  .task-card{flex-wrap:wrap;gap:8px;padding:9px 10px;}
+  .task-card .btn{width:100%;min-height:32px;order:3;font-size:12px;}
+  .task-clock{width:26px;height:26px;}
+  .task-main{flex:1 1 100%;}
+  .task-msg{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px;}
+
+  /* Toast 适配 */
+  #toast{left:12px;right:12px;bottom:12px;justify-content:center;}
+
+  /* 空状态收紧 */
+  .empty{padding:28px 14px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10l1.5 2h7A1.5 1.5 0 0 1 20 7.5v10A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>词库控制台</h1>
+        <p>VANBOTJS · KEYWORD</p>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-label">管理</div>
+      <button class="nav-item active" data-view="lexicon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10l1.5 2h7A1.5 1.5 0 0 1 20 7.5v10A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/>
+          <path d="M8 12h8M8 15h5"/>
+        </svg>
+        <span>词库管理</span>
+        <span class="nav-badge" id="navLexCount">—</span>
+      </button>
+      <button class="nav-item" data-view="tags">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/>
+          <circle cx="7.5" cy="7.5" r="1.5"/>
+        </svg>
+        <span>标签配置</span>
+        <span class="nav-badge" id="navTagCount">—</span>
+      </button>
+      <button class="nav-item" data-view="data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="8" r="3.2"/>
+          <path d="M3.2 19.5a5.8 5.8 0 0 1 11.6 0"/>
+          <path d="M16.4 6.2a2.8 2.8 0 0 1 0 5.6M18 19.5a5.2 5.2 0 0 0-3-4.7"/>
+        </svg>
+        <span>用户数据</span>
+      </button>
+      <button class="nav-item" data-view="tasks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.6"/>
+          <path d="M12 7.4V12l3.2 2"/>
+        </svg>
+        <span>定时任务</span>
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      <span class="dot"></span>
+      <span>本地服务 · 运行中</span>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ============ 词库管理 ============ -->
+    <div class="page" id="view-lexicon">
+      <div class="page-head">
+        <div>
+          <div class="page-title">词库管理</div>
+          <div class="page-sub" id="lexSub">选择机器人与词库后开始编辑</div>
+        </div>
+        <div class="head-actions">
+          <span class="dirty" id="lexDirty">● 未保存</span>
+          <button class="btn" id="btnAddEntry">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            添加词条
+          </button>
+          <button class="btn primary" id="btnSaveLex">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+            保存
+          </button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">总词条</div><div class="v" id="statTotal">0</div></div>
+        <div class="stat"><div class="k">精准匹配</div><div class="v" id="statExact">0</div></div>
+        <div class="stat"><div class="k">模糊匹配</div><div class="v" id="statFuzzy">0</div></div>
+        <div class="stat"><div class="k">回收站</div><div class="v" id="statRecycle">0</div></div>
+      </div>
+
+      <div class="stats filters">
+        <label class="flabel">机器人</label>
+        <select class="select" id="selBot"></select>
+        <label class="flabel">词库</label>
+        <select class="select" id="selLib"></select>
+        <div class="search" style="margin-left:auto;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+          <input id="lexSearch" placeholder="搜索关键词或回复内容…">
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-scroll">
+          <table id="lexTable">
+            <thead>
+              <tr>
+                <th class="id-cell">ID</th>
+                <th class="kw-col">关键词 / 触发词</th>
+                <th>回复内容</th>
+                <th style="width:118px">匹配</th>
+                <th class="act-col"></th>
+              </tr>
+            </thead>
+            <tbody id="lexBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 标签配置 ============ -->
+    <div class="page" id="view-tags" style="display:none">
+      <div class="page-head">
+        <div>
+          <div class="page-title">标签配置</div>
+          <div class="page-sub">key 即触发词模板；有 expand 则展开，无 expand 走内置实现</div>
+        </div>
+        <div class="head-actions">
+          <span class="dirty" id="tagDirty">● 未保存</span>
+          <button class="btn" id="btnAddTag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            添加标签
+          </button>
+          <button class="btn primary" id="btnSaveTags">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+            保存
+          </button>
+        </div>
+      </div>
+
+      <div class="stats filters slim">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+          <input id="tagSearch" placeholder="搜索标签名…">
+        </div>
+        <div style="justify-self:end;font-size:12px;color:var(--dim);align-self:center;" id="tagMeta"></div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-scroll">
+          <table id="tagTable">
+            <thead>
+              <tr>
+                <th style="width:26%;min-width:180px">标签模板 (key)</th>
+                <th style="width:26%;min-width:170px">展开别名 (expand)</th>
+                <th>默认参数</th>
+                <th class="act-col"></th>
+              </tr>
+            </thead>
+            <tbody id="tagBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 用户数据 ============ -->
+    <div class="page" id="view-data" style="display:none">
+      <div class="page-head">
+        <div>
+          <div class="page-title">用户数据</div>
+          <div class="page-sub" id="dataSub">好感度、变量、冷却等 key-value 存储</div>
+        </div>
+        <div class="head-actions">
+          <span class="dirty" id="dataDirty">● 未保存</span>
+          <button class="btn primary" id="btnSaveData">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+            保存
+          </button>
+        </div>
+      </div>
+
+      <div class="stats filters slim">
+        <label class="flabel">机器人</label>
+        <select class="select" id="selDataBot"></select>
+        <div class="search" style="margin-left:auto;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+          <input id="dataSearch" placeholder="搜索类型 / 群号 / QQ / 值…">
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-scroll">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th style="width:22%">类型</th>
+                <th style="width:13%">群号</th>
+                <th style="width:13%">QQ</th>
+                <th>值</th>
+                <th style="width:15%">备注</th>
+                <th class="act-col"></th>
+              </tr>
+            </thead>
+            <tbody id="dataBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 定时任务 ============ -->
+    <div class="page" id="view-tasks" style="display:none">
+      <div class="page-head">
+        <div>
+          <div class="page-title">定时任务</div>
+          <div class="page-sub" id="taskSub">按机器人查看正在调度的任务</div>
+        </div>
+        <div class="head-actions">
+          <label class="flabel">机器人</label>
+          <select class="select" id="selTaskBot"></select>
+          <button class="btn ghost" id="btnReloadTasks">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+            刷新
+          </button>
+        </div>
+      </div>
+      <div class="task-list" id="taskList"></div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============ 通用 ============ */
+const $ = (id) => document.getElementById(id);
+
+const ICON = {
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+  err: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.1"/></svg>'
+};
+
+function toast(msg, isError) {
+  const t = $("toast");
+  t.innerHTML = (isError ? ICON.err : ICON.ok) + "<span>" + esc(msg) + "</span>";
+  t.className = "show" + (isError ? " error" : "");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => { t.className = isError ? "error" : ""; }, 2400);
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const data = await r.json();
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function emptyState(iconPath, title, sub) {
+  return '<div class="empty">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + iconPath + '</svg>' +
+    '<div><b>' + esc(title) + '</b>' + (sub ? '<span style="display:block;margin-top:3px;font-size:12px;color:#4d5663">' + esc(sub) + '</span>' : '') + '</div>' +
+    '</div>';
+}
+
+function autoGrow(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 260) + "px";
+}
+
+/* ============ 视图切换 ============ */
+const VIEWS = ["lexicon", "tags", "data", "tasks"];
+let currentView = "lexicon";
+
+function switchView(name) {
+  currentView = name;
+  document.querySelectorAll(".nav-item").forEach(el => {
+    el.classList.toggle("active", el.dataset.view === name);
+  });
+  VIEWS.forEach(v => {
+    const page = $("view-" + v);
+    if (page) page.style.display = (v === name) ? "block" : "none";
+  });
+  if (name === "tags") loadTags();
+  if (name === "data") loadDataBots();
+  if (name === "tasks") loadTaskBots();
+}
+
+document.querySelectorAll(".nav-item").forEach(el => {
+  el.addEventListener("click", () => switchView(el.dataset.view));
+});
+
+/* ============ 机器人列表 ============ */
+let bots = [];
+
+async function loadBots() {
+  try {
+    bots = await api("/api/selfids");
+  } catch { bots = []; }
+  $("navLexCount").textContent = bots.length ? bots.length + " 台" : "0";
+
+  const opts = bots.length
+    ? bots.map(b => '<option value="' + esc(b) + '">' + esc(b) + "</option>").join("")
+    : '<option value="">（无机器人数据）</option>';
+  ["selBot", "selDataBot", "selTaskBot"].forEach(id => {
+    const el = $(id);
+    if (el) el.innerHTML = opts;
+  });
+}
+
+/* ============================================================
+   词库管理
+   ============================================================ */
+let lexState = { bot: "", lib: "", data: null, dirty: false };
+
+function setLexDirty(v) {
+  lexState.dirty = v;
+  $("lexDirty").classList.toggle("show", v);
+}
+
+function countStats() {
+  const d = lexState.data;
+  if (!d || !Array.isArray(d.work)) return;
+  const items = d.work.filter(i => i.id !== 0);
+  let exact = 0, fuzzy = 0;
+  items.forEach(i => {
+    const k = Object.keys(i).find(x => x !== "id");
+    const s = k && i[k] ? i[k].s : 1;
+    if (s === 0) fuzzy++; else exact++;
+  });
+  $("statTotal").textContent = items.length;
+  $("statExact").textContent = exact;
+  $("statFuzzy").textContent = fuzzy;
+  $("statRecycle").textContent = Array.isArray(d.recycle) ? d.recycle.length : 0;
+  $("navLexCount").textContent = items.length + " 条";
+}
+
+function entryKey(item) {
+  return Object.keys(item).filter(k => k !== "id")[0] || "";
+}
+
+async function loadLibs() {
+  const bot = $("selBot").value;
+  lexState.bot = bot;
+  lexState.lib = "";
+  lexState.data = null;
+  $("selLib").innerHTML = "";
+  $("lexBody").innerHTML = "";
+  $("lexSub").textContent = "选择机器人与词库后开始编辑";
+  setLexDirty(false);
+  if (!bot) { renderLexEmpty(); return; }
+
+  let libs = [];
+  try { libs = await api("/api/lexicons?selfId=" + encodeURIComponent(bot)); } catch { libs = []; }
+  $("selLib").innerHTML = libs.length
+    ? libs.map(l => '<option value="' + esc(l) + '">' + esc(l) + "</option>").join("")
+    : '<option value="">（无词库）</option>';
+  if (libs.length) {
+    $("selLib").value = libs[0];
+    loadLexicon();
+  } else {
+    renderLexEmpty();
+  }
+}
+
+async function loadLexicon() {
+  const bot = $("selBot").value;
+  const lib = $("selLib").value;
+  if (!bot || !lib) { renderLexEmpty(); return; }
+  lexState.bot = bot;
+  lexState.lib = lib;
+  try {
+    lexState.data = await api("/api/lexicon?selfId=" + encodeURIComponent(bot) + "&name=" + encodeURIComponent(lib));
+  } catch (e) {
+    lexState.data = { work: [], recycle: [], maxId: 0 };
+    toast("词库读取失败：" + e.message, true);
+  }
+  $("lexSub").innerHTML = esc(bot) + " <span style=\"color:#3d4653\">/</span> " + esc(lib);
+  setLexDirty(false);
+  countStats();
+  renderLexTable();
+}
+
+function renderLexEmpty() {
+  $("lexBody").innerHTML = '<tr><td colspan="5">' +
+    emptyState('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10l1.5 2h7A1.5 1.5 0 0 1 20 7.5v10A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/>', "还没有打开词库", "上方选择机器人后即可浏览词库") +
+    '</td></tr>';
+}
+
+function replyBlock(replies, idx) {
+  const list = (replies && replies.length ? replies : [""]);
+  let html = '<div class="replies">';
+  list.forEach((r, ri) => {
+    html += '<div class="reply-item">' +
+      '<span class="reply-idx">' + (ri + 1) + '</span>' +
+      '<textarea class="cell" rows="1" data-idx="' + idx + '" data-field="reply" data-ri="' + ri + '">' + esc(r) + '</textarea>' +
+      '<button class="mini" data-idx="' + idx + '" data-act="del-reply" data-ri="' + ri + '" title="删除这条回复">✕</button>' +
+      '</div>';
+  });
+  html += '<button class="mini plus reply-add" data-idx="' + idx + '" data-act="add-reply">+ 添加回复</button>';
+  html += "</div>";
+  return html;
+}
+
+function pillBlock(s, idx) {
+  return '<div class="pill">' +
+    '<button class="' + (s !== 0 ? "on" : "") + '" data-idx="' + idx + '" data-act="set-s" data-val="1">精准</button>' +
+    '<button class="' + (s === 0 ? "on weak" : "") + '" data-idx="' + idx + '" data-act="set-s" data-val="0">模糊</button>' +
+    '</div>';
+}
+
+function renderLexTable() {
+  const body = $("lexBody");
+  const d = lexState.data;
+  if (!d || !Array.isArray(d.work) || !d.work.length) {
+    body.innerHTML = '<tr><td colspan="5">' + emptyState('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10l1.5 2h7A1.5 1.5 0 0 1 20 7.5v10A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/>', "词库是空的", "点击右上角「添加词条」开始录入") + '</td></tr>';
+    return;
+  }
+
+  const q = ($("lexSearch").value || "").trim().toLowerCase();
+  let rows = [];
+  d.work.forEach((item, idx) => {
+    if (item.id === 0) return;
+    const kw = entryKey(item);
+    const rule = item[kw] || { r: [""], s: 1 };
+    const text = (rule.r || []).join("\n");
+    if (q && !kw.toLowerCase().includes(q) && !text.toLowerCase().includes(q)) return;
+    rows.push({ item, idx, kw, rule });
+  });
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="5">' + emptyState('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/>', "没有匹配的词条", "换个关键词试试") + '</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows.map(({ item, idx, kw, rule }) => {
+    return '<tr>' +
+      '<td class="id-cell" data-label="ID"><span class="id-num">' + esc(item.id) + '</span></td>' +
+      '<td data-label="关键词"><input class="cell mono" data-idx="' + idx + '" data-field="kw" value="' + esc(kw) + '" spellcheck="false"></td>' +
+      '<td data-label="回复内容">' + replyBlock(rule.r, idx) + '</td>' +
+      '<td data-label="匹配">' + pillBlock(rule.s !== 0 ? 1 : 0, idx) + '</td>' +
+      '<td class="act-col" data-label=""><button class="mini" data-idx="' + idx + '" data-act="del-row" title="删除词条">✕</button></td>' +
+      '</tr>';
+  }).join("");
+
+  body.querySelectorAll("textarea.cell").forEach(autoGrow);
+}
+
+/* 事件绑定（委托） */
+$("lexBody").addEventListener("input", (e) => {
+  const el = e.target;
+  const idx = Number(el.dataset.idx);
+  const field = el.dataset.field;
+  const item = lexState.data && lexState.data.work[idx];
+  if (item == null) return;
+
+  if (field === "kw") {
+    const oldKw = entryKey(item);
+    const newKw = el.value;
+    // 清空期间保持原 key，避免数据被写成空键；继续输入时再整体改名
+    if (newKw && oldKw !== newKw) {
+      const rule = item[oldKw];
+      if (oldKw) delete item[oldKw];
+      item[newKw] = rule || { r: [""], s: 1 };
+    }
+    setLexDirty(true);
+  } else if (field === "reply") {
+    const kw = entryKey(item);
+    if (!item[kw]) item[kw] = { r: [""], s: 1 };
+    if (!Array.isArray(item[kw].r)) item[kw].r = [""];
+    item[kw].r[Number(el.dataset.ri)] = el.value;
+    setLexDirty(true);
+    autoGrow(el);
+  }
+});
+
+$("lexBody").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const idx = Number(btn.dataset.idx);
+  const item = lexState.data && lexState.data.work[idx];
+  if (item == null) return;
+  const act = btn.dataset.act;
+
+  if (act === "set-s") {
+    const kw = entryKey(item);
+    if (!item[kw]) item[kw] = { r: [""], s: 1 };
+    item[kw].s = Number(btn.dataset.val);
+    setLexDirty(true);
+    renderLexTable();
+  } else if (act === "add-reply") {
+    const kw = entryKey(item);
+    if (!item[kw]) item[kw] = { r: [""], s: 1 };
+    if (!Array.isArray(item[kw].r)) item[kw].r = [];
+    item[kw].r.push("");
+    setLexDirty(true);
+    renderLexTable();
+    const rows = $("lexBody").querySelectorAll('[data-field="reply"][data-idx="' + idx + '"]');
+    const last = rows[rows.length - 1];
+    if (last) { last.focus(); autoGrow(last); }
+  } else if (act === "del-reply") {
+    const kw = entryKey(item);
+    const ri = Number(btn.dataset.ri);
+    if (item[kw] && Array.isArray(item[kw].r) && item[kw].r.length > 1) {
+      item[kw].r.splice(ri, 1);
+      setLexDirty(true);
+      renderLexTable();
+    } else {
+      toast("至少保留一条回复", true);
+    }
+  } else if (act === "del-row") {
+    if (!confirm("删除词条「" + entryKey(item) + "」？")) return;
+    if (Array.isArray(lexState.data.recycle)) lexState.data.recycle.push(item);
+    lexState.data.work.splice(idx, 1);
+    setLexDirty(true);
+    countStats();
+    renderLexTable();
+  }
+});
+
+$("lexSearch").addEventListener("input", renderLexTable);
+$("selBot").addEventListener("change", loadLibs);
+$("selLib").addEventListener("change", loadLexicon);
+
+$("btnAddEntry").addEventListener("click", () => {
+  const d = lexState.data;
+  if (!d) { toast("请先选择词库", true); return; }
+  if (!Array.isArray(d.work)) d.work = [];
+  d.maxId = (Number(d.maxId) || 0) + 1;
+  const kw = "新关键词" + d.maxId;
+  d.work.push({ id: d.maxId, [kw]: { r: ["新回复内容"], s: 1 } });
+  setLexDirty(true);
+  countStats();
+  $("lexSearch").value = "";
+  renderLexTable();
+  // 滚到底部并聚焦新行
+  const body = $("lexBody");
+  const rows = body.querySelectorAll("tr");
+  const last = rows[rows.length - 1];
+  if (last) {
+    last.scrollIntoView({ block: "center", behavior: "smooth" });
+    const input = last.querySelector('[data-field="kw"]');
+    if (input) { input.focus(); input.select && input.select(); }
+  }
+});
+
+$("btnSaveLex").addEventListener("click", async () => {
+  if (!lexState.bot || !lexState.lib || !lexState.data) { toast("没有可保存的词库", true); return; }
+  try {
+    await api("/api/lexicon", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ selfId: lexState.bot, name: lexState.lib, data: lexState.data })
+    });
+    setLexDirty(false);
+    countStats();
+    toast("词库已保存");
+  } catch (e) {
+    toast("保存失败：" + e.message, true);
+  }
+});
+
+/* ============================================================
+   标签配置
+   ============================================================ */
+let tagsState = { data: {}, dirty: false };
+
+function setTagDirty(v) {
+  tagsState.dirty = v;
+  $("tagDirty").classList.toggle("show", v);
+}
+
+async function loadTags() {
+  try {
+    tagsState.data = await api("/api/tags");
+  } catch (e) {
+    tagsState.data = {};
+    toast("标签读取失败：" + e.message, true);
+  }
+  setTagDirty(false);
+  renderTags();
+}
+
+function renderTags() {
+  const body = $("tagBody");
+  const all = Object.entries(tagsState.data || {});
+  $("navTagCount").textContent = all.length ? all.length + " 个" : "0";
+  $("tagMeta").textContent = all.length + " 个标签定义";
+  if (!all.length) {
+    body.innerHTML = '<tr><td colspan="4">' + emptyState('<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', "暂无标签配置", "点击右上角「添加标签」") + '</td></tr>';
+    return;
+  }
+
+  const q = ($("tagSearch").value || "").trim().toLowerCase();
+  const rows = all.filter(([k]) => !q || k.toLowerCase().includes(q));
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="4">' + emptyState('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/>', "没有匹配的标签") + '</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows.map(([key, val]) => {
+    const v = val || {};
+    const params = Object.keys(v).filter(x => x !== "expand");
+    const expand = v.expand || "";
+    const paramsHtml = params.length
+      ? params.map(p => {
+          return '<div class="param-row">' +
+            '<input class="param-name" data-key="' + esc(key) + '" data-field="param-name" data-p="' + esc(p) + '" value="' + esc(p) + '" spellcheck="false">' +
+            '<input class="param-val" data-key="' + esc(key) + '" data-field="param-val" data-p="' + esc(p) + '" value="' + esc(v[p]) + '">' +
+            '<button class="mini" data-key="' + esc(key) + '" data-act="del-param" data-p="' + esc(p) + '" title="删除参数">✕</button>' +
+            '</div>';
+        }).join("")
+      : '<span style="font-size:12px;color:#4d5663;padding:4px 0;display:inline-block;">无默认参数</span>';
+
+    return '<tr>' +
+      '<td data-label="标签模板"><input class="cell mono" data-field="tag-key" data-key="' + esc(key) + '" value="' + esc(key) + '" spellcheck="false"></td>' +
+      '<td data-label="展开别名"><input class="cell" data-field="expand" data-key="' + esc(key) + '" value="' + esc(expand) + '" placeholder="留空 = 走内置实现"></td>' +
+      '<td data-label="默认参数"><div class="params">' + paramsHtml +
+        '<button class="mini plus" style="align-self:flex-start" data-key="' + esc(key) + '" data-act="add-param">+ 参数</button>' +
+      '</div></td>' +
+      '<td class="act-col" data-label=""><button class="mini" data-key="' + esc(key) + '" data-act="del-tag" title="删除标签">✕</button></td>' +
+      '</tr>';
+  }).join("");
+}
+
+$("tagBody").addEventListener("input", (e) => {
+  const el = e.target;
+  const key = el.dataset.key;
+  const v = tagsState.data[key];
+  if (!v) return;
+  const field = el.dataset.field;
+  if (field === "expand") {
+    const t = el.value.trim();
+    if (t) v.expand = t; else delete v.expand;
+    setTagDirty(true);
+  } else if (field === "param-val") {
+    v[el.dataset.p] = el.value;
+    setTagDirty(true);
+  }
+});
+
+$("tagBody").addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.dataset.field !== "tag-key") return;
+  const oldKey = el.dataset.key;
+  const newKey = el.value.trim();
+  const v = tagsState.data[oldKey];
+  if (!v) return;
+  if (!newKey || newKey === oldKey) { el.value = oldKey; return; }
+  if (tagsState.data[newKey]) {
+    toast("标签「" + newKey + "」已存在", true);
+    el.value = oldKey;
+    return;
+  }
+  tagsState.data[newKey] = v;
+  delete tagsState.data[oldKey];
+  el.value = newKey;
+  setTagDirty(true);
+  renderTags();
+});
+
+$("tagBody").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const key = btn.dataset.key;
+  const v = tagsState.data[key];
+  if (!v) return;
+  const act = btn.dataset.act;
+
+  if (act === "add-param") {
+    let n = 1;
+    while (v["p" + n] !== undefined) n++;
+    v["p" + n] = "";
+    setTagDirty(true);
+    renderTags();
+    const inputs = Array.from($("tagBody").querySelectorAll('[data-field="param-val"]'))
+      .filter(x => x.dataset.key === key);
+    const last = inputs[inputs.length - 1];
+    if (last) last.focus();
+  } else if (act === "del-param") {
+    delete v[btn.dataset.p];
+    setTagDirty(true);
+    renderTags();
+  } else if (act === "del-tag") {
+    if (!confirm("删除标签「" + key + "」？")) return;
+    delete tagsState.data[key];
+    setTagDirty(true);
+    renderTags();
+  }
+});
+
+$("tagSearch").addEventListener("input", renderTags);
+
+$("btnAddTag").addEventListener("click", () => {
+  let name = "新标签";
+  let n = 2;
+  while (tagsState.data[name] !== undefined) { name = "新标签" + n++; }
+  tagsState.data[name] = {};
+  setTagDirty(true);
+  $("tagSearch").value = "";
+  renderTags();
+  const input = Array.from($("tagBody").querySelectorAll('[data-field="tag-key"]'))
+    .find(x => x.dataset.key === name);
+  if (input) { input.focus(); input.select && input.select(); }
+});
+
+$("btnSaveTags").addEventListener("click", async () => {
+  try {
+    await api("/api/tags", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(tagsState.data)
+    });
+    setTagDirty(false);
+    toast("标签配置已保存");
+  } catch (e) {
+    toast("保存失败：" + e.message, true);
+  }
+});
+
+/* ============================================================
+   用户数据
+   ============================================================ */
+let dataState = { bot: "", data: null, dirty: false };
+
+function setDataDirty(v) {
+  dataState.dirty = v;
+  $("dataDirty").classList.toggle("show", v);
+}
+
+async function loadDataBots() {
+  if (!bots.length) { try { bots = await api("/api/selfids"); } catch {} }
+  const sel = $("selDataBot");
+  if (!sel.options.length || sel.options[0].value === "") {
+    sel.innerHTML = bots.length
+      ? bots.map(b => '<option value="' + esc(b) + '">' + esc(b) + "</option>").join("")
+      : '<option value="">（无机器人数据）</option>';
+  }
+  if (!dataState.bot && sel.value) dataState.bot = sel.value;
+  if (sel.value) loadDataFile();
+  else renderDataEmpty();
+}
+
+async function loadDataFile() {
+  const bot = $("selDataBot").value;
+  dataState.bot = bot;
+  if (!bot) { renderDataEmpty(); return; }
+  try {
+    dataState.data = await api("/api/data?selfId=" + encodeURIComponent(bot));
+  } catch { dataState.data = { work: [] }; }
+  $("dataSub").textContent = "机器人 " + bot + " 的数据存储";
+  setDataDirty(false);
+  renderData();
+}
+
+function renderDataEmpty() {
+  $("dataBody").innerHTML = '<tr><td colspan="6">' +
+    emptyState('<circle cx="9" cy="8" r="3.2"/><path d="M3.2 19.5a5.8 5.8 0 0 1 11.6 0"/>', "还没有数据", "选择机器人后加载 data.json") +
+    '</td></tr>';
+}
+
+function renderData() {
+  const body = $("dataBody");
+  const work = dataState.data && Array.isArray(dataState.data.work) ? dataState.data.work : [];
+  if (!work.length) { renderDataEmpty(); return; }
+
+  const q = ($("dataSearch").value || "").trim().toLowerCase();
+  const rows = [];
+  work.forEach((r, idx) => {
+    const hay = [r.type, r.group, r.user, r.data, r.note].map(x => String(x == null ? "" : x)).join(" ").toLowerCase();
+    if (q && !hay.includes(q)) return;
+    rows.push({ r, idx });
+  });
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6">' + emptyState('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/>', "没有匹配的数据") + '</td></tr>';
+    return;
+  }
+
+  const cell = (idx, field, val, mono) =>
+    '<input class="cell' + (mono ? " mono" : "") + '" data-idx="' + idx + '" data-field="' + field + '" value="' + esc(val) + '">';
+
+  body.innerHTML = rows.map(({ r, idx }) =>
+    '<tr>' +
+    '<td data-label="类型">' + cell(idx, "type", r.type, true) + '</td>' +
+    '<td data-label="群号">' + cell(idx, "group", r.group, true) + '</td>' +
+    '<td data-label="QQ">' + cell(idx, "user", r.user, true) + '</td>' +
+    '<td data-label="值">' + cell(idx, "data", r.data) + '</td>' +
+    '<td data-label="备注">' + cell(idx, "note", r.note) + '</td>' +
+    '<td class="act-col" data-label=""><button class="mini" data-idx="' + idx + '" data-act="del-data" title="删除">✕</button></td>' +
+    '</tr>'
+  ).join("");
+}
+
+$("dataBody").addEventListener("input", (e) => {
+  const el = e.target;
+  const idx = Number(el.dataset.idx);
+  const field = el.dataset.field;
+  const row = dataState.data && dataState.data.work[idx];
+  if (!row || !field) return;
+  row[field] = el.value;
+  setDataDirty(true);
+});
+
+$("dataBody").addEventListener("click", (e) => {
+  const btn = e.target.closest('[data-act="del-data"]');
+  if (!btn) return;
+  const idx = Number(btn.dataset.idx);
+  if (!confirm("删除这条数据？")) return;
+  dataState.data.work.splice(idx, 1);
+  setDataDirty(true);
+  renderData();
+});
+
+$("dataSearch").addEventListener("input", renderData);
+$("selDataBot").addEventListener("change", loadDataFile);
+
+$("btnSaveData").addEventListener("click", async () => {
+  if (!dataState.bot || !dataState.data) { toast("没有可保存的数据", true); return; }
+  try {
+    await api("/api/data", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ selfId: dataState.bot, data: dataState.data })
+    });
+    setDataDirty(false);
+    toast("用户数据已保存");
+  } catch (e) {
+    toast("保存失败：" + e.message, true);
+  }
+});
+
+/* ============================================================
+   定时任务
+   ============================================================ */
+async function loadTaskBots() {
+  if (!bots.length) { try { bots = await api("/api/selfids"); } catch {} }
+  const sel = $("selTaskBot");
+  if (!sel.options.length) {
+    sel.innerHTML = bots.length
+      ? bots.map(b => '<option value="' + esc(b) + '">' + esc(b) + "</option>").join("")
+      : '<option value="">（无机器人数据）</option>';
+  }
+  if (sel.value) loadTasks();
+  else $("taskList").innerHTML = emptyState('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 2"/>', "没有可查看的机器人");
+}
+
+async function loadTasks() {
+  const bot = $("selTaskBot").value;
+  const list = $("taskList");
+  if (!bot) { list.innerHTML = ""; return; }
+  $("taskSub").textContent = "机器人 " + bot + " 的任务调度";
+  let data;
+  try { data = await api("/api/tasks?selfId=" + encodeURIComponent(bot)); }
+  catch (e) { data = { work: [] }; }
+
+  const work = Array.isArray(data.work) ? data.work : [];
+  if (!work.length) {
+    list.innerHTML = emptyState('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 2"/>', "暂无定时任务", "可通过 [task.add.…] 标签创建");
+    return;
+  }
+
+  list.innerHTML = work.map((t, i) => {
+    const target = t.groupId ? "群 " + t.groupId : (t.userId ? "私聊 " + t.userId : "—");
+    return '<div class="task-card">' +
+      '<div class="task-clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.9"/></svg></div>' +
+      '<div class="task-main">' +
+        '<div class="task-line1">' +
+          '<span class="task-time">' + esc(t.time) + '</span>' +
+          '<span class="tag-chip">' + esc(target) + '</span>' +
+          (t.cache ? '<span class="tag-chip cache">去重</span>' : "") +
+        '</div>' +
+        '<div class="task-msg" title="' + esc(t.msg) + '">' + esc(t.msg) + '</div>' +
+        '<div class="task-target">任务 #' + (i + 1) + '</div>' +
+      '</div>' +
+      '<button class="btn danger" data-i="' + i + '" data-bot="' + esc(bot) + '" data-act="del-task">删除</button>' +
+      '</div>';
+  }).join("");
+}
+
+$("taskList").addEventListener("click", async (e) => {
+  const btn = e.target.closest('[data-act="del-task"]');
+  if (!btn) return;
+  if (!confirm("确定删除这个定时任务？")) return;
+  try {
+    await api("/api/tasks/del", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ selfId: btn.dataset.bot, index: Number(btn.dataset.i) })
+    });
+    toast("任务已删除");
+    loadTasks();
+  } catch (err) {
+    toast("删除失败：" + err.message, true);
+  }
+});
+
+$("selTaskBot").addEventListener("change", loadTasks);
+$("btnReloadTasks").addEventListener("click", loadTasks);
+
+/* ============ 快捷键 ============ */
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    if (currentView === "lexicon") $("btnSaveLex").click();
+    else if (currentView === "tags") $("btnSaveTags").click();
+    else if (currentView === "data") $("btnSaveData").click();
+  }
+});
+
+/* ============ 启动 ============ */
+(async function init() {
+  await loadBots();
+  if ($("selBot").value) loadLibs();
+  else renderLexEmpty();
+})();
+</script>
+</body>
+</html>

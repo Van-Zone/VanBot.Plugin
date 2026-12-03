@@ -2,5 +2,7 @@ node_modules/
 *.log
 data/
 dist/
+*.tsbuildinfo
+config.json
 .DS_Store
 Thumbs.db
